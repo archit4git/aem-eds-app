@@ -6,6 +6,47 @@ import { createOptimizedPicture } from './aem.js';
 const aempublishurl = 'https://publish-p14733-e1160558.adobeaemcloud.com';
 
 /**
+ * Reads and parses the userdetails cookie.
+ * @returns {Object} The parsed user details, or an empty object if the cookie is absent.
+ */
+export function getUserDetails() {
+  const cookie = document.cookie
+    .split(';')
+    .map((item) => item.trim())
+    .find((item) => item.startsWith('userdetails='));
+
+  if (!cookie) return {};
+
+  const value = decodeURIComponent(cookie.slice('userdetails='.length));
+  return value.split('|').reduce((details, field) => {
+    const separator = field.indexOf(':');
+    if (separator === -1) return details;
+
+    const key = decodeURIComponent(field.slice(0, separator).trim());
+    const fieldValue = decodeURIComponent(field.slice(separator + 1).trim());
+    if (key) details[key] = fieldValue;
+    return details;
+  }, {});
+}
+
+function getUserDetailsXdm() {
+  const userDetails = getUserDetails();
+  if (Object.keys(userDetails).length === 0) return {};
+
+  return {
+    person: {
+      name: {
+        firstName: userDetails.firstName,
+      },
+      lastName: userDetails.lastName,
+    },
+    personalEmail: {
+      address: userDetails.emailAddress,
+    },
+  };
+}
+
+/**
  * Sends a personalization display event to the AEP WebSDK for rendered propositions.
  * @param {Array} renderedPropositions - An array of proposition objects that were
  * successfully rendered on the page.
@@ -119,6 +160,7 @@ export async function sendPageView() {
     renderDecisions: true,
     xdm: {
       eventType: 'web.webpagedetails.pageViews',
+      ...getUserDetailsXdm(),
       web: {
         webPageDetails: {
           name: document.title,
@@ -144,6 +186,7 @@ export async function sendLinkClick(linkName) {
   await window.alloy('sendEvent', {
     xdm: {
       eventType: 'web.webinteraction.linkClicks',
+      ...getUserDetailsXdm(),
       web: {
         webInteraction: {
           name: linkName,
