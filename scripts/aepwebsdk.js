@@ -37,8 +37,8 @@ function getUserDetailsXdm() {
     person: {
       name: {
         firstName: userDetails.firstName,
+        lastName: userDetails.lastName,
       },
-      lastName: userDetails.lastName,
     },
     personalEmail: {
       address: userDetails.emailAddress,
